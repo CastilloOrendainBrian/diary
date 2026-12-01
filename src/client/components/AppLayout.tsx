@@ -29,6 +29,7 @@ export default function AppLayout() {
   const links = [...diaryLinks, ...accountLinks, ...adminLinks];
 
   async function handleSignOut() {
+    if (!window.confirm(t("nav.confirmLogout"))) return;
     await signOut();
     void navigate("/login", { replace: true });
   }

@@ -17,6 +17,7 @@
     "account": "Cuenta",
     "admin": "Administración",
     "logout": "Salir",
+    "confirmLogout": "¿Cerrar sesión en este dispositivo?",
     "search": "Buscar"
   },
   "login": {
@@ -74,6 +75,9 @@
   "calendar": {
     "previousMonth": "Mes anterior",
     "nextMonth": "Mes siguiente",
+    "pickerTitle": "Elige mes y año",
+    "month": "Mes",
+    "year": "Año",
     "entries_one": "{{count}} nota",
     "entries_other": "{{count}} notas"
   },
