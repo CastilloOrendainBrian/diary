@@ -18,6 +18,7 @@ import {
   deleteTag,
   getEntry,
   listEntries,
+  listEntriesByTag,
   listTags,
   renameTag,
   updateEntry,
@@ -124,6 +125,16 @@ export function registerEntryRoutes(app: FastifyInstance, deps: EntryRoutesDeps)
     const userId = userIdOf(request);
     return { tags: await withUserContext(db, userId, (tx) => listTags(tx, userId)) };
   });
+
+  app.get<{ Params: { id: string } }>(
+    "/api/tags/:id/entries",
+    { preHandler: authorize("entries:read") },
+    async (request) => {
+      const id = parseTagId(request.params.id);
+      const userId = userIdOf(request);
+      return withUserContext(db, userId, (tx) => listEntriesByTag(tx, userId, id));
+    },
+  );
 
   app.put<{ Params: { id: string } }>(
     "/api/tags/:id",

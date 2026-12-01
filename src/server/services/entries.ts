@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type {
   CalendarDay,
   CreateEntryInput,
@@ -132,6 +132,27 @@ export async function calendarMonth(
     )
     .groupBy(entries.entryDate)
     .orderBy(asc(entries.entryDate));
+}
+
+/** Notes that carry the given tag, newest first. Throws if the tag is not the user's. */
+export async function listEntriesByTag(
+  db: DbExecutor,
+  userId: string,
+  tagId: number,
+): Promise<{ tag: TagView; entries: EntryView[] }> {
+  const [tag] = (await listTags(db, userId)).filter((item) => item.id === tagId);
+  if (!tag) throw errors.notFound("Tag");
+
+  const tagged = db
+    .select({ entryId: entryTags.entryId })
+    .from(entryTags)
+    .where(eq(entryTags.tagId, tagId));
+  const rows = await db
+    .select()
+    .from(entries)
+    .where(and(eq(entries.userId, userId), inArray(entries.id, tagged)))
+    .orderBy(desc(entries.entryDate), desc(entries.entryTime), desc(entries.createdAt));
+  return { tag, entries: await attachTags(db, rows) };
 }
 
 export async function listTags(db: DbExecutor, userId: string): Promise<TagView[]> {

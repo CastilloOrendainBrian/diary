@@ -85,6 +85,8 @@ export const entries = {
 
 export const tags = {
   list: async () => (await request<{ tags: TagView[] }>("GET", "/api/tags")).tags,
+  entries: (id: number) =>
+    request<{ tag: TagView; entries: EntryView[] }>("GET", `/api/tags/${String(id)}/entries`),
   rename: async (id: number, name: string) =>
     (await request<{ tag: TagView }>("PUT", `/api/tags/${String(id)}`, { name })).tag,
   remove: (id: number) => request<undefined>("DELETE", `/api/tags/${String(id)}`),

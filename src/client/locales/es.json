@@ -87,6 +87,9 @@
     "usage_one": "Usada en {{count}} nota",
     "usage_other": "Usada en {{count}} notas",
     "rename": "Renombrar",
+    "showEntries": "Ver notas",
+    "back": "Volver a etiquetas",
+    "noEntries": "No hay notas con esta etiqueta.",
     "delete": "Eliminar etiqueta"
   },
   "account": {
@@ -146,5 +149,9 @@
     "submit": "Buscar",
     "prompt": "Escribe una palabra o frase para buscar en tus notas.",
     "empty": "No hay notas que coincidan con la búsqueda."
+  },
+  "theme": {
+    "toDark": "Activar modo oscuro",
+    "toLight": "Activar modo claro"
   }
 }
