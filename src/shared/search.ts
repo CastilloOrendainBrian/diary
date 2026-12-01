@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pageQuerySchema, type Pagination } from "./pagination.js";
 
 // Shared between the API and the browser.
 
@@ -8,7 +9,7 @@ export const HIGHLIGHT_END = "]]";
 
 export const searchQuerySchema = z.object({
   q: z.string().trim().min(1, "is required").max(200),
-  limit: z.coerce.number().int().min(1).max(50).default(20),
+  ...pageQuerySchema.shape,
 });
 
 export interface SearchHit {
@@ -18,6 +19,11 @@ export interface SearchHit {
   title: string | null;
   /** Excerpt of the content with highlight markers around matched words. */
   snippet: string;
+}
+
+export interface SearchResponse {
+  results: SearchHit[];
+  pagination: Pagination;
 }
 
 export type SearchQuery = z.infer<typeof searchQuerySchema>;

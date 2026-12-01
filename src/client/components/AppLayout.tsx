@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth, useCurrentUser } from "../auth/AuthContext";
 import { todayIn } from "../../shared/time";
 import { linkButton } from "./ui";
+import { ThemeToggle } from "./ThemeToggle";
 
 interface NavItem {
   to: string;
@@ -29,6 +30,7 @@ export default function AppLayout() {
   const links = [...diaryLinks, ...accountLinks, ...adminLinks];
 
   async function handleSignOut() {
+    if (!window.confirm(t("nav.confirmLogout"))) return;
     await signOut();
     void navigate("/login", { replace: true });
   }
@@ -51,9 +53,12 @@ export default function AppLayout() {
               </NavLink>
             ))}
           </nav>
-          <button type="button" onClick={() => void handleSignOut()} className={linkButton}>
-            {t("nav.logout")}
-          </button>
+          <div className="flex items-center gap-1">
+            <ThemeToggle />
+            <button type="button" onClick={() => void handleSignOut()} className={linkButton}>
+              {t("nav.logout")}
+            </button>
+          </div>
         </div>
       </header>
 

@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type {
   CalendarDay,
   CreateEntryInput,
@@ -6,6 +6,7 @@ import type {
   TagView,
   UpdateEntryInput,
 } from "../../shared/entries.js";
+import { paginationOf, type Pagination } from "../../shared/pagination.js";
 import { nextMonthStart, toMinutePrecision } from "../../shared/time.js";
 import type { DbExecutor } from "../db/client.js";
 import { entries, entryTags, tags } from "../db/schema.js";
@@ -132,6 +133,46 @@ export async function calendarMonth(
     )
     .groupBy(entries.entryDate)
     .orderBy(asc(entries.entryDate));
+}
+
+/** Notes that carry the given tag, newest first. Throws if the tag is not the user's. */
+export async function listEntriesByTag(
+  db: DbExecutor,
+  userId: string,
+  tagId: number,
+  page: number,
+  pageSize: number,
+): Promise<{ tag: TagView; entries: EntryView[]; pagination: Pagination }> {
+  const [tag] = (await listTags(db, userId)).filter((item) => item.id === tagId);
+  if (!tag) throw errors.notFound("Tag");
+
+  const tagged = db
+    .select({ entryId: entryTags.entryId })
+    .from(entryTags)
+    .where(eq(entryTags.tagId, tagId));
+  const matches = and(eq(entries.userId, userId), inArray(entries.id, tagged));
+
+  const [counted] = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(entries)
+    .where(matches);
+  const rows = await db
+    .select()
+    .from(entries)
+    .where(matches)
+    .orderBy(
+      desc(entries.entryDate),
+      desc(entries.entryTime),
+      desc(entries.createdAt),
+      desc(entries.id),
+    )
+    .limit(pageSize)
+    .offset((page - 1) * pageSize);
+  return {
+    tag,
+    entries: await attachTags(db, rows),
+    pagination: paginationOf(counted?.total ?? 0, page, pageSize),
+  };
 }
 
 export async function listTags(db: DbExecutor, userId: string): Promise<TagView[]> {

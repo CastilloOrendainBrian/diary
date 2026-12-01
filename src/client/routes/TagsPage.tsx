@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { tags as tagsApi } from "../services/endpoints";
 import type { TagView } from "../../shared/entries";
@@ -94,6 +95,9 @@ export default function TagsPage() {
               </p>
             </div>
             <div className="flex gap-2">
+              <Link to={`/tags/${String(tag.id)}`} className={buttonSecondary}>
+                {t("tags.showEntries")}
+              </Link>
               <button
                 type="button"
                 disabled={busyId === tag.id}

@@ -30,7 +30,8 @@ export function EntryForm({ initial, isNew, onSave, onDelete }: EntryFormProps) 
   const [title, setTitle] = useState(initial.title);
   const [tagsText, setTagsText] = useState(initial.tags.join(", "));
   const [content, setContent] = useState(initial.content);
-  const [preview, setPreview] = useState(false);
+  // Existing notes open in preview; empty ones open straight in the editor.
+  const [preview, setPreview] = useState(() => initial.content.trim().length > 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

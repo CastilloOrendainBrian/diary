@@ -29,9 +29,9 @@ export function registerSearchExportRoutes(
     }
     const userId = userIdOf(request);
     const hits = await withUserContext(db, userId, (tx) =>
-      searchEntries(tx, userId, query.data.q, query.data.limit),
+      searchEntries(tx, userId, query.data.q, query.data.page, query.data.pageSize),
     );
-    return { results: hits };
+    return { results: hits.hits, pagination: hits.pagination };
   });
 
   app.get("/api/export", { preHandler: authorize("export:run") }, async (request, reply) => {

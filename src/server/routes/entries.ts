@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { pageQuerySchema } from "../../shared/pagination.js";
 import {
   createEntrySchema,
   monthQuerySchema,
@@ -18,6 +19,7 @@ import {
   deleteTag,
   getEntry,
   listEntries,
+  listEntriesByTag,
   listTags,
   renameTag,
   updateEntry,
@@ -124,6 +126,20 @@ export function registerEntryRoutes(app: FastifyInstance, deps: EntryRoutesDeps)
     const userId = userIdOf(request);
     return { tags: await withUserContext(db, userId, (tx) => listTags(tx, userId)) };
   });
+
+  app.get<{ Params: { id: string } }>(
+    "/api/tags/:id/entries",
+    { preHandler: authorize("entries:read") },
+    async (request) => {
+      const id = parseTagId(request.params.id);
+      const query = pageQuerySchema.safeParse(request.query);
+      if (!query.success) throw errors.validation(firstIssue(query.error));
+      const userId = userIdOf(request);
+      return withUserContext(db, userId, (tx) =>
+        listEntriesByTag(tx, userId, id, query.data.page, query.data.pageSize),
+      );
+    },
+  );
 
   app.put<{ Params: { id: string } }>(
     "/api/tags/:id",

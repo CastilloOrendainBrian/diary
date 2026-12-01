@@ -17,6 +17,7 @@ export default function CalendarPage() {
   const errorText = useErrorText();
 
   const [month, setMonth] = useState(() => todayIn(user.timezone).slice(0, 7));
+  const [pickerOpen, setPickerOpen] = useState(false);
   // Results are tagged with the month they belong to, so a late response never shows for another month.
   const [loaded, setLoaded] = useState<{
     month: string;
@@ -60,7 +61,35 @@ export default function CalendarPage() {
   return (
     <section className="space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight capitalize">{formatMonth(month)}</h1>
+        <div className="relative">
+          <h1 className="text-2xl font-semibold tracking-tight capitalize">
+            <button
+              type="button"
+              aria-expanded={pickerOpen}
+              aria-haspopup="dialog"
+              onClick={() => setPickerOpen((open) => !open)}
+              className="rounded-md px-1 underline decoration-stone-300 decoration-2 underline-offset-4 hover:decoration-stone-600"
+            >
+              {formatMonth(month)}
+            </button>
+          </h1>
+          {pickerOpen && (
+            <MonthPicker
+              month={month}
+              locale={i18n.language}
+              onChange={(next) => {
+                setMonth(next);
+                setPickerOpen(false);
+              }}
+              onClose={() => setPickerOpen(false)}
+              labels={{
+                title: t("calendar.pickerTitle"),
+                year: t("calendar.year"),
+                month: t("calendar.month"),
+              }}
+            />
+          )}
+        </div>
         <div className="flex gap-1">
           <button
             type="button"
@@ -121,6 +150,86 @@ export default function CalendarPage() {
         </Link>
       </p>
     </section>
+  );
+}
+
+/** Year and month selectors shown under the month title. Picking a day happens in the grid. */
+function MonthPicker({
+  month,
+  locale,
+  onChange,
+  onClose,
+  labels,
+}: {
+  month: string;
+  locale: string;
+  onChange: (month: string) => void;
+  onClose: () => void;
+  labels: { title: string; year: string; month: string };
+}) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const currentYear = new Date().getUTCFullYear();
+  // From 20 years back to 5 ahead of today, widened if the month in view is outside that window.
+  const selectedYear = year ?? currentYear;
+  const first = Math.min(currentYear - 20, selectedYear);
+  const last = Math.max(currentYear + 5, selectedYear);
+  const years = Array.from({ length: last - first + 1 }, (_, index) => first + index);
+  const monthNames = useMemo(() => {
+    const formatter = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" });
+    return Array.from({ length: 12 }, (_, index) =>
+      formatter.format(new Date(Date.UTC(2024, index, 1))),
+    );
+  }, [locale]);
+
+  const setPart = (nextYear: number, nextMonth: number) =>
+    onChange(`${String(nextYear)}-${String(nextMonth).padStart(2, "0")}`);
+
+  return (
+    <div
+      role="dialog"
+      aria-label={labels.title}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") onClose();
+      }}
+      className="absolute left-0 top-full z-10 mt-2 flex w-72 flex-col gap-3 rounded-xl border border-stone-200 bg-white p-4 shadow-lg"
+    >
+      <p className="text-sm font-medium text-stone-600">{labels.title}</p>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="flex flex-col gap-1 text-xs text-stone-500">
+          {labels.month}
+          <select
+            className="rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-900"
+            value={monthNumber ?? 1}
+            onChange={(event) => setPart(year ?? currentYear, Number(event.target.value))}
+          >
+            {monthNames.map((name, index) => (
+              <option key={name} value={index + 1}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-stone-500">
+          {labels.year}
+          <select
+            className="rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-900"
+            value={year ?? currentYear}
+            onChange={(event) => setPart(Number(event.target.value), monthNumber ?? 1)}
+          >
+            {years.map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="flex justify-end">
+        <button type="button" onClick={onClose} className="text-sm text-stone-600 underline">
+          ✕
+        </button>
+      </div>
+    </div>
   );
 }
 
