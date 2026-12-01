@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { tags as tagsApi } from "../services/endpoints";
 import type { EntryView, TagView } from "../../shared/entries";
+import type { Pagination } from "../../shared/pagination";
 import { Alert } from "../components/Alert";
 import { card, linkButton } from "../components/ui";
+import { Pager } from "../components/Pager";
 import { formatLongDate } from "../lib/format";
 import { useErrorText } from "../lib/use-error-text";
 
@@ -14,31 +16,45 @@ export default function TagEntriesPage() {
   const errorText = useErrorText();
   const { id = "" } = useParams();
   const tagId = Number(id);
+  const [params, setParams] = useSearchParams();
+  const page = Math.max(1, Number(params.get("page")) || 1);
 
   // Results are tagged with the id they belong to, so a late response never shows for another tag.
+  const key = `${String(tagId)}:${String(page)}`;
   const [loaded, setLoaded] = useState<{
-    id: number;
+    key: string;
     tag?: TagView;
     items?: EntryView[];
+    pagination?: Pagination;
     error?: string;
   } | null>(null);
 
   useEffect(() => {
     let active = true;
     tagsApi
-      .entries(tagId)
+      .entries(tagId, page)
       .then((result) => {
-        if (active) setLoaded({ id: tagId, tag: result.tag, items: result.entries });
+        if (active)
+          setLoaded({
+            key,
+            tag: result.tag,
+            items: result.entries,
+            pagination: result.pagination,
+          });
       })
       .catch((loadError: unknown) => {
-        if (active) setLoaded({ id: tagId, error: errorText(loadError) });
+        if (active) setLoaded({ key, error: errorText(loadError) });
       });
     return () => {
       active = false;
     };
-  }, [tagId, errorText]);
+  }, [tagId, page, key, errorText]);
 
-  const current = loaded?.id === tagId ? loaded : null;
+  const current = loaded?.key === key ? loaded : null;
+
+  function goToPage(next: number) {
+    setParams({ page: String(next) });
+  }
 
   return (
     <section className="space-y-5">
@@ -70,6 +86,8 @@ export default function TagEntriesPage() {
           </li>
         ))}
       </ul>
+
+      {current?.pagination && <Pager pagination={current.pagination} onChange={goToPage} />}
     </section>
   );
 }

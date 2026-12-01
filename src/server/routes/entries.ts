@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { pageQuerySchema } from "../../shared/pagination.js";
 import {
   createEntrySchema,
   monthQuerySchema,
@@ -131,8 +132,12 @@ export function registerEntryRoutes(app: FastifyInstance, deps: EntryRoutesDeps)
     { preHandler: authorize("entries:read") },
     async (request) => {
       const id = parseTagId(request.params.id);
+      const query = pageQuerySchema.safeParse(request.query);
+      if (!query.success) throw errors.validation(firstIssue(query.error));
       const userId = userIdOf(request);
-      return withUserContext(db, userId, (tx) => listEntriesByTag(tx, userId, id));
+      return withUserContext(db, userId, (tx) =>
+        listEntriesByTag(tx, userId, id, query.data.page, query.data.pageSize),
+      );
     },
   );
 

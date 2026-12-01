@@ -153,5 +153,11 @@
   "theme": {
     "toDark": "Activar modo oscuro",
     "toLight": "Activar modo claro"
+  },
+  "pagination": {
+    "label": "Paginación",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "pageOf": "Página {{page}} de {{totalPages}}"
   }
 }

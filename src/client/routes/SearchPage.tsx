@@ -2,9 +2,11 @@ import { useEffect, useState, type SyntheticEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import type { SearchHit } from "../../shared/search";
+import type { Pagination } from "../../shared/pagination";
 import { search } from "../services/endpoints";
 import { Alert } from "../components/Alert";
 import { buttonPrimary, card, input } from "../components/ui";
+import { Pager } from "../components/Pager";
 import { formatLongDate } from "../lib/format";
 import { useErrorText } from "../lib/use-error-text";
 
@@ -14,34 +16,45 @@ export default function SearchPage() {
   const errorText = useErrorText();
   const [params, setParams] = useSearchParams();
   const q = (params.get("q") ?? "").trim();
+  const page = Math.max(1, Number(params.get("page")) || 1);
 
   const [draft, setDraft] = useState(q);
-  const [loaded, setLoaded] = useState<{ q: string; hits?: SearchHit[]; error?: string } | null>(
-    null,
-  );
+  // Results are tagged with the query and page they belong to, so a late response never shows elsewhere.
+  const [loaded, setLoaded] = useState<{
+    key: string;
+    hits?: SearchHit[];
+    pagination?: Pagination;
+    error?: string;
+  } | null>(null);
+  const key = `${q}\u0000${String(page)}`;
 
   useEffect(() => {
     if (q.length === 0) return;
     let active = true;
     search
-      .query(q)
-      .then((hits) => {
-        if (active) setLoaded({ q, hits });
+      .query(q, page)
+      .then((response) => {
+        if (active) setLoaded({ key, hits: response.results, pagination: response.pagination });
       })
       .catch((error: unknown) => {
-        if (active) setLoaded({ q, error: errorText(error) });
+        if (active) setLoaded({ key, error: errorText(error) });
       });
     return () => {
       active = false;
     };
-  }, [q, errorText]);
+  }, [q, page, key, errorText]);
 
-  const current = q.length > 0 && loaded?.q === q ? loaded : null;
+  const current = q.length > 0 && loaded?.key === key ? loaded : null;
 
   function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     const next = draft.trim();
+    // A new query always starts at the first page.
     setParams(next.length > 0 ? { q: next } : {});
+  }
+
+  function goToPage(next: number) {
+    setParams({ q, page: String(next) });
   }
 
   return (
@@ -90,6 +103,8 @@ export default function SearchPage() {
           </li>
         ))}
       </ul>
+
+      {current?.pagination && <Pager pagination={current.pagination} onChange={goToPage} />}
     </section>
   );
 }

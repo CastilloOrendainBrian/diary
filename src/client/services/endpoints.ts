@@ -5,7 +5,8 @@ import type {
   TagView,
   UpdateEntryInput,
 } from "../../shared/entries.js";
-import type { SearchHit } from "../../shared/search.js";
+import type { Pagination } from "../../shared/pagination.js";
+import type { SearchResponse } from "../../shared/search.js";
 import { request } from "./http.js";
 
 export interface CurrentUser {
@@ -85,8 +86,11 @@ export const entries = {
 
 export const tags = {
   list: async () => (await request<{ tags: TagView[] }>("GET", "/api/tags")).tags,
-  entries: (id: number) =>
-    request<{ tag: TagView; entries: EntryView[] }>("GET", `/api/tags/${String(id)}/entries`),
+  entries: (id: number, page = 1) =>
+    request<{ tag: TagView; entries: EntryView[]; pagination: Pagination }>(
+      "GET",
+      `/api/tags/${String(id)}/entries?page=${String(page)}`,
+    ),
   rename: async (id: number, name: string) =>
     (await request<{ tag: TagView }>("PUT", `/api/tags/${String(id)}`, { name })).tag,
   remove: (id: number) => request<undefined>("DELETE", `/api/tags/${String(id)}`),
@@ -112,13 +116,8 @@ export const admin = {
 };
 
 export const search = {
-  query: async (q: string, limit = 20) =>
-    (
-      await request<{ results: SearchHit[] }>(
-        "GET",
-        `/api/search?q=${encodeURIComponent(q)}&limit=${String(limit)}`,
-      )
-    ).results,
+  query: (q: string, page = 1) =>
+    request<SearchResponse>("GET", `/api/search?q=${encodeURIComponent(q)}&page=${String(page)}`),
 };
 
 export const exportPath = (format: "json" | "md") => `/api/export?format=${format}`;
