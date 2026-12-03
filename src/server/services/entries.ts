@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, inArray, lt, sql } from "drizzle-orm";
 import type {
   CalendarDay,
   CreateEntryInput,
@@ -173,6 +173,38 @@ export async function listEntriesByTag(
     entries: await attachTags(db, rows),
     pagination: paginationOf(counted?.total ?? 0, page, pageSize),
   };
+}
+
+/** Tags whose name contains `search` (case-insensitive), paged, A-Z. */
+export async function suggestTags(
+  db: DbExecutor,
+  userId: string,
+  search: string,
+  page: number,
+  pageSize: number,
+): Promise<{ tags: TagView[]; pagination: Pagination }> {
+  // Escape LIKE wildcards so the user's text is matched literally.
+  const escaped = search.replace(/[\\%_]/g, (char) => `\\${char}`);
+  const matches = and(eq(tags.userId, userId), ilike(tags.name, `%${escaped}%`));
+
+  const [counted] = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(tags)
+    .where(matches);
+  const rows = await db
+    .select({
+      id: tags.id,
+      name: tags.name,
+      entryCount: sql<number>`count(${entryTags.entryId})::int`,
+    })
+    .from(tags)
+    .leftJoin(entryTags, eq(entryTags.tagId, tags.id))
+    .where(matches)
+    .groupBy(tags.id, tags.name)
+    .orderBy(asc(tags.name))
+    .limit(pageSize)
+    .offset((page - 1) * pageSize);
+  return { tags: rows, pagination: paginationOf(counted?.total ?? 0, page, pageSize) };
 }
 
 export async function listTags(db: DbExecutor, userId: string): Promise<TagView[]> {

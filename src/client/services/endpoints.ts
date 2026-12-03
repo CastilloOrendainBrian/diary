@@ -91,6 +91,11 @@ export const tags = {
       "GET",
       `/api/tags/${String(id)}/entries?page=${String(page)}`,
     ),
+  suggest: (q: string, page = 1, pageSize = 8) =>
+    request<{ tags: TagView[]; pagination: Pagination }>(
+      "GET",
+      `/api/tags/suggest?q=${encodeURIComponent(q)}&page=${String(page)}&pageSize=${String(pageSize)}`,
+    ),
   rename: async (id: number, name: string) =>
     (await request<{ tag: TagView }>("PUT", `/api/tags/${String(id)}`, { name })).tag,
   remove: (id: number) => request<undefined>("DELETE", `/api/tags/${String(id)}`),

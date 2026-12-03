@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { pageQuerySchema } from "../../shared/pagination.js";
 import {
+  tagSuggestQuerySchema,
   createEntrySchema,
   monthQuerySchema,
   rangeQuerySchema,
@@ -22,6 +23,7 @@ import {
   listEntriesByTag,
   listTags,
   renameTag,
+  suggestTags,
   updateEntry,
 } from "../services/entries.js";
 import { findUserById } from "../services/users.js";
@@ -121,6 +123,15 @@ export function registerEntryRoutes(app: FastifyInstance, deps: EntryRoutesDeps)
       return reply.code(204).send();
     },
   );
+
+  app.get("/api/tags/suggest", { preHandler: authorize("entries:read") }, async (request) => {
+    const query = tagSuggestQuerySchema.safeParse(request.query);
+    if (!query.success) throw errors.validation(firstIssue(query.error));
+    const userId = userIdOf(request);
+    return withUserContext(db, userId, (tx) =>
+      suggestTags(tx, userId, query.data.q, query.data.page, query.data.pageSize),
+    );
+  });
 
   app.get("/api/tags", { preHandler: authorize("entries:read") }, async (request) => {
     const userId = userIdOf(request);
