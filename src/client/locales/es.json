@@ -70,7 +70,10 @@
     "preview": "Vista previa",
     "emptyPreview": "Nada que mostrar todavía.",
     "deleteEntry": "Eliminar nota",
-    "notFound": "Esta nota no existe o ya no está disponible."
+    "notFound": "Esta nota no existe o ya no está disponible.",
+    "suggestionsTitle": "Etiquetas existentes",
+    "useNewTag": "Usar «{{name}}» (nueva)",
+    "noTagSuggestions": "Ninguna etiqueta coincide."
   },
   "calendar": {
     "previousMonth": "Mes anterior",

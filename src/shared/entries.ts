@@ -57,6 +57,13 @@ export const tagUpdateSchema = z.object({
   name: tagName,
 });
 
+/** Tag suggestions for the note form: optional name filter, paged. */
+export const tagSuggestQuerySchema = z.object({
+  q: z.string().trim().max(30).default(""),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(8),
+});
+
 /** A diary entry as returned to the browser. */
 export interface EntryView {
   id: string;

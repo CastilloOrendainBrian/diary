@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useErrorText } from "../lib/use-error-text";
 import { Alert } from "./Alert";
 import { MarkdownView } from "./MarkdownView";
+import { TagInput } from "./TagInput";
 import { buttonDanger, buttonPrimary, buttonSecondary, card, input } from "./ui";
 
 export interface EntryFormValues {
@@ -109,19 +110,15 @@ export function EntryForm({ initial, isNew, onSave, onDelete }: EntryFormProps) 
         />
       </label>
 
-      <label className="block space-y-1">
-        <span className="text-sm font-medium text-stone-700">{t("entry.tags")}</span>
-        <input
-          type="text"
-          value={tagsText}
-          onChange={(event) => setTagsText(event.target.value)}
-          aria-describedby="tags-help"
-          className={input}
-        />
+      <div className="block space-y-1">
+        <label htmlFor="entry-tags" className="text-sm font-medium text-stone-700">
+          {t("entry.tags")}
+        </label>
+        <TagInput id="entry-tags" value={tagsText} onChange={setTagsText} describedBy="tags-help" />
         <span id="tags-help" className="text-xs text-stone-500">
           {t("entry.tagsHelp")}
         </span>
-      </label>
+      </div>
 
       <div className={`${card} space-y-3`}>
         <div className="flex items-center justify-between gap-2">

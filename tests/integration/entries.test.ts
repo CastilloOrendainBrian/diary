@@ -286,6 +286,46 @@ describe("diary entries, days, calendar and tags", () => {
     expect(deleted.statusCode).toBe(404);
   });
 
+  it("suggests the user's own tags by name, paged, and treats wildcards literally", async () => {
+    await createEntry(aliceToken, {
+      entryDate: "2026-11-23",
+      entryTime: "09:00",
+      tags: ["Trabajo", "trabajo-extra", "casa", "100%"],
+    });
+    await createEntry(bobToken, {
+      entryDate: "2026-11-23",
+      entryTime: "09:00",
+      tags: ["bob-secret"],
+    });
+
+    const all = await call("GET", "/api/tags/suggest?q=&pageSize=50", aliceToken);
+    expect(all.statusCode).toBe(200);
+    const names = all.json<{ tags: TagView[] }>().tags.map((tag) => tag.name);
+    expect(names).toEqual(["100%", "casa", "trabajo", "trabajo-extra"]);
+    expect(names).not.toContain("bob-secret");
+
+    const byName = await call("GET", "/api/tags/suggest?q=TRAB", aliceToken);
+    expect(byName.json<{ tags: TagView[] }>().tags.map((tag) => tag.name)).toEqual([
+      "trabajo",
+      "trabajo-extra",
+    ]);
+
+    // A bare % must not match every tag: it is a literal character here.
+    const literal = await call("GET", "/api/tags/suggest?q=%25", aliceToken);
+    expect(literal.json<{ tags: TagView[] }>().tags.map((tag) => tag.name)).toEqual(["100%"]);
+
+    const paged = await call("GET", "/api/tags/suggest?q=&pageSize=3&page=2", aliceToken);
+    const pageBody = paged.json<{
+      tags: TagView[];
+      pagination: { total: number; totalPages: number };
+    }>();
+    expect(pageBody.tags.map((tag) => tag.name)).toEqual(["trabajo-extra"]);
+    expect(pageBody.pagination).toMatchObject({ total: 4, totalPages: 2 });
+
+    const invalid = await call("GET", "/api/tags/suggest?page=0", aliceToken);
+    expect(invalid.statusCode).toBe(400);
+  });
+
   it("updates the profile timezone and display name, and rejects invalid timezones", async () => {
     const updated = await call("PATCH", "/api/account", bobToken, {
       displayName: "Bob B.",
